@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather Classification</title>
+<style>
+  :root {
+    --bg: #eef2f7;
+    --card: #ffffff;
+    --text: #1b2430;
+    --muted: #6b7686;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --accent: #7c3aed;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background: linear-gradient(180deg, #dbeafe 0%, var(--bg) 280px);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 40px 20px 60px; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 { margin: 0 0 8px; font-size: 38px; }
+  header p { margin: 0; color: var(--muted); font-size: 16px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+  h2 { margin: 0 0 14px; font-size: 18px; }
+
+  /* Vùng tải ảnh */
+  .dropzone {
+    border: 2px dashed #b6c2d4;
+    border-radius: 16px;
+    min-height: 340px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    background: #f8fafc;
+    transition: border-color .2s, background .2s;
+    overflow: hidden;
+    position: relative;
+  }
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--primary);
+    background: #eff6ff;
+  }
+  .dropzone .hint { color: var(--muted); padding: 20px; }
+  .dropzone .hint .big { font-size: 48px; display: block; margin-bottom: 8px; }
+  .dropzone img {
+    width: 100%;
+    max-height: 420px;
+    object-fit: contain;
+    display: none;
+    background: #0f172a;
+  }
+  .file-info { margin-top: 10px; font-size: 13px; color: var(--muted); min-height: 18px; }
+  input[type=file] { display: none; }
+
+  /* Nút */
+  .btn {
+    width: 100%;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 18px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+    cursor: pointer;
+    transition: transform .1s, background .2s, opacity .2s;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-primary { background: var(--primary); }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+  .btn-shap { background: var(--accent); margin-top: 14px; }
+  .btn-shap:hover:not(:disabled) { background: #6d28d9; }
+
+  /* Kết quả */
+  .result-card {
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 20px;
+    text-align: center;
+    margin-top: 16px;
+    background: #f8fafc;
+  }
+  .result-card .placeholder { color: var(--muted); }
+  .result-label { color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+  .result-icon { font-size: 64px; line-height: 1.2; }
+  .result-class { font-size: 36px; font-weight: 700; margin: 4px 0 8px; }
+  .conf-title { font-size: 14px; color: var(--muted); margin-top: 6px; }
+  .conf-value { font-size: 34px; font-weight: 700; line-height: 1.2; }
+  .conf-bar { height: 10px; border-radius: 6px; background: #e2e8f0; overflow: hidden; margin: 8px auto 6px; max-width: 320px; }
+  .conf-bar > div { height: 100%; border-radius: 6px; transition: width .4s; }
+  .conf-text { font-size: 13.5px; font-weight: 600; }
+  .lv-high { color: #15803d; } .conf-bar .lv-high { background: #22c55e; }
+  .lv-medium { color: #b45309; } .conf-bar .lv-medium { background: #f59e0b; }
+  .lv-low { color: #b91c1c; } .conf-bar .lv-low { background: #ef4444; }
+  .probs { margin: 14px auto 0; max-width: 340px; text-align: left; font-size: 13px; }
+  .prob-row { display: grid; grid-template-columns: 70px 1fr 48px; gap: 8px; align-items: center; margin-bottom: 5px; }
+  .prob-row .track { height: 7px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
+  .prob-row .track > div { height: 100%; background: #94a3b8; }
+  .prob-row.top .track > div { background: var(--primary); }
+  .prob-row.top { font-weight: 700; }
+  .prob-row .pct { text-align: right; }
+  .badge {
+    display: inline-block; margin-top: 12px; padding: 6px 12px;
+    border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  }
+  .badge.ok { background: #dcfce7; color: #166534; }
+  .badge.warn { background: #fef3c7; color: #92400e; }
+  .roi-note { margin-top: 6px; font-size: 13px; color: var(--muted); min-height: 18px; }
+  .roi-note .sw {
+    display: inline-block; width: 12px; height: 12px; border: 2px solid #2563eb;
+    margin-right: 6px; vertical-align: -2px; border-radius: 2px;
+  }
+  .explain {
+    margin-top: 16px;
+    padding: 18px 20px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #f8fafc;
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+  .explain p { margin: 0 0 10px; }
+  .explain-sub { margin-top: 14px !important; font-weight: 700; color: var(--accent); }
+  .explain ul { margin: 0 0 4px; padding-left: 20px; }
+  .explain li { margin-bottom: 6px; }
+  .explain ul.legend { list-style: none; padding-left: 0; }
+  .dot {
+    display: inline-block;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: -1px;
+  }
+  .dot.hot { background: #800026; }
+  .dot.mid { background: #fd8d3c; }
+  .dot.cool { background: #ffffcc; border: 1px solid #d6d3a8; }
+
+  .error {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 14px;
+  }
+
+  /* SHAP */
+  #shapSection { display: none; margin-top: 24px; }
+  #shapSection img { width: 100%; border-radius: 12px; border: 1px solid var(--border); }
+
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,.5);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+    vertical-align: -3px;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🌦️ Weather Classification</h1>
+    <p>Tải ảnh lên để nhận diện thời tiết: Cloudy, Foggy, Rainy, Shine hoặc Sunrise.</p>
+  </header>
+
+  <div class="card">
+    <div class="grid">
+      <!-- Cột trái: ảnh đầu vào -->
+      <div>
+        <h2>Ảnh đầu vào</h2>
+        <div class="dropzone" id="dropzone">
+          <div class="hint" id="hint">
+            <span class="big">🖼️</span>
+            Nhấn để chọn ảnh hoặc kéo thả vào đây<br>
+            <small>JPG, JPEG, JFIF, PNG, WEBP, BMP, GIF</small>
+          </div>
+          <img id="preview" alt="Ảnh đầu vào">
+        </div>
+        <div class="file-info" id="fileInfo"></div>
+        <div class="roi-note" id="roiNote"></div>
+        <input type="file" id="fileInput" accept=".jpg,.jpeg,.jfif,.png,.webp,.bmp,.gif,image/jpeg,image/png,image/webp,image/bmp,image/gif">
+      </div>
+
+      <!-- Cột phải: kết quả -->
+      <div>
+        <h2>Kết quả dự đoán</h2>
+        <button class="btn btn-primary" id="predictBtn" disabled>Phân loại ảnh</button>
+
+        <div class="result-card" id="resultCard">
+          <div class="placeholder">Chưa có kết quả. Hãy chọn ảnh và nhấn "Phân loại ảnh".</div>
+        </div>
+
+        <button class="btn btn-shap" id="shapBtn" style="display:none;">🔍 Tạo giải thích SHAP</button>
+        <div class="error" id="errorBox"></div>
+      </div>
+    </div>
+
+    <div id="shapSection">
+      <h2>Giải thích dự đoán bằng SHAP</h2>
+      <img id="shapImg" alt="Bản đồ SHAP">
+      <div class="explain">
+        <p class="explain-lead">
+          Mô hình dự đoán lớp <strong id="shapClass"></strong>. Bản đồ nhiệt bên phải cho thấy
+          <strong>vùng nào của ảnh có ảnh hưởng nhiều nhất</strong> đến kết quả dự đoán đó:
+          <strong>vùng đỏ đậm là vùng ảnh hưởng nhiều nhất</strong>, màu nhạt dần về vàng
+          cho thấy mức ảnh hưởng giảm dần.
+        </p>
+        <ul class="legend">
+          <li><span class="dot hot"></span><strong>Đỏ đậm:</strong>
+              vùng ảnh hưởng nhiều nhất, mô hình dựa chủ yếu vào đây để đưa ra dự đoán.</li>
+          <li><span class="dot mid"></span><strong>Cam:</strong>
+              vùng ảnh hưởng ở mức trung bình.</li>
+          <li><span class="dot cool"></span><strong>Vàng nhạt / gần như trong suốt:</strong>
+              vùng ảnh hưởng ít nhất đến dự đoán.</li>
+        </ul>
+        <p class="explain-sub">Lưu ý khi đọc kết quả</p>
+        <ul>
+          <li>Ảnh bên trái là ảnh <em>mô hình thực sự nhìn thấy</em>: nếu ảnh gốc bị nhiễu, đó là
+              ảnh đã được khử nhiễu ở bước đầu vào; nếu ảnh đạt chất lượng thì giữ nguyên.
+              Khung xanh ngọc nét đứt là vùng trời được tách ra để phân tích.</li>
+          <li>Bản đồ dùng giá trị tuyệt đối nên chỉ cho biết vùng nào <em>quan trọng</em>,
+              không cho biết vùng đó làm điểm số tăng hay giảm.</li>
+          <li>Kết quả được tính bằng SHAP (GradientExplainer) với nền xám trung tính và
+              8 lần lấy mẫu, nên chỉ là ước lượng và có thể hơi khác nhau giữa các lần chạy.</li>
+          <li>Vùng đỏ đậm phản ánh cách mô hình ra quyết định, chưa chắc trùng với đối tượng
+              thật như mây, mưa hay mặt trời.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ICONS = { Cloudy: "☁️", Foggy: "🌫️", Rainy: "🌧️", Shine: "☀️", Sunrise: "🌅" };
+
+  const $ = (id) => document.getElementById(id);
+  const dropzone = $("dropzone"), fileInput = $("fileInput"), preview = $("preview");
+  const hint = $("hint"), fileInfo = $("fileInfo"), predictBtn = $("predictBtn");
+  const shapBtn = $("shapBtn"), resultCard = $("resultCard"), errorBox = $("errorBox");
+  const shapSection = $("shapSection"), shapImg = $("shapImg"), roiNote = $("roiNote");
+
+  let currentFile = null;
+  let lastLabel = "";
+  let objectUrl = null;
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    errorBox.style.display = "block";
+  }
+  function clearError() { errorBox.style.display = "none"; }
+
+  function resetResult() {
+    resultCard.innerHTML =
+      '<div class="placeholder">Chưa có kết quả. Hãy chọn ảnh và nhấn "Phân loại ảnh".</div>';
+    shapBtn.style.display = "none";
+    shapSection.style.display = "none";
+    shapImg.removeAttribute("src");
+    roiNote.textContent = "";
+    clearError();
+  }
+
+  function setFile(file) {
+    if (!file) return;
+    const ext = (file.name.split(".").pop() || "").toLowerCase();
+    const okExt = ["jpg", "jpeg", "jfif", "png", "webp", "bmp", "gif"];
+    if (!file.type.startsWith("image/") && !okExt.includes(ext)) {
+      showError("Định dạng không được hỗ trợ. Hãy dùng JPG, JPEG, JFIF, PNG, WEBP, BMP hoặc GIF.");
+      return;
+    }
+    currentFile = file;
+    resetResult();
+
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+
+    preview.onload = () => {
+      fileInfo.textContent =
+        file.name + " • " + preview.naturalWidth + " × " + preview.naturalHeight + " px";
+    };
+    preview.src = objectUrl;
+    preview.style.display = "block";
+    hint.style.display = "none";
+    predictBtn.disabled = false;
+  }
+
+  // Chọn / kéo thả ảnh
+  dropzone.addEventListener("click", () => fileInput.click());
+  fileInput.addEventListener("change", (e) => setFile(e.target.files[0]));
+  ["dragenter", "dragover"].forEach((ev) =>
+    dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.add("dragover"); })
+  );
+  ["dragleave", "drop"].forEach((ev) =>
+    dropzone.addEventListener(ev, (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); })
+  );
+  dropzone.addEventListener("drop", (e) => setFile(e.dataTransfer.files[0]));
+
+  async function postImage(url) {
+    const formData = new FormData();
+    formData.append("image", currentFile);
+    const response = await fetch(url, { method: "POST", body: formData });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Đã có lỗi xảy ra.");
+    return data;
+  }
+
+  function setLoading(button, loading, text) {
+    button.disabled = loading;
+    button.innerHTML = loading ? '<span class="spinner"></span>' + text : text;
+  }
+
+  const LEVEL_TEXT = {
+    high: "Độ tin cậy cao",
+    medium: "Độ tin cậy trung bình",
+    low: "Độ tin cậy thấp - nên thử ảnh khác hoặc ảnh rõ hơn",
+  };
+
+  function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function renderResult(data) {
+    resultCard.innerHTML = "";
+
+    resultCard.appendChild(el("div", "result-label", "Lớp thời tiết dự đoán"));
+    resultCard.appendChild(el("div", "result-icon", ICONS[data.label] || "🌦️"));
+    resultCard.appendChild(el("div", "result-class", data.label));
+
+    // Độ tự tin
+    resultCard.appendChild(el("div", "conf-title", "Độ tự tin (mức trùng với đặc trưng đã học)"));
+    resultCard.appendChild(el("div", "conf-value lv-" + data.level, data.confidence.toFixed(1) + "%"));
+    const bar = el("div", "conf-bar");
+    const fill = el("div", "lv-" + data.level);
+    fill.style.width = Math.max(2, Math.min(100, data.confidence)) + "%";
+    bar.appendChild(fill);
+    resultCard.appendChild(bar);
+    resultCard.appendChild(el("div", "conf-text lv-" + data.level, LEVEL_TEXT[data.level]));
+
+    // % của từng lớp
+    const probs = el("div", "probs");
+    Object.entries(data.probabilities)
+      .sort((a, b) => b[1] - a[1])
+      .forEach(([name, pct], i) => {
+        const row = el("div", "prob-row" + (name === data.label ? " top" : ""));
+        row.appendChild(el("span", "", name));
+        const track = el("div", "track");
+        const f = el("div");
+        f.style.width = Math.min(100, pct) + "%";
+        track.appendChild(f);
+        row.appendChild(track);
+        row.appendChild(el("span", "pct", pct.toFixed(1) + "%"));
+        probs.appendChild(row);
+      });
+    resultCard.appendChild(probs);
+
+    // Chất lượng ảnh đầu vào
+    const sigma = data.noise_sigma.toFixed(2);
+    resultCard.appendChild(
+      data.noisy
+        ? el("div", "badge warn", "Ảnh bị nhiễu (σ ≈ " + sigma + ") → đã tự động khử nhiễu trước khi phân loại")
+        : el("div", "badge ok", "Ảnh đạt yêu cầu về độ nét (σ ≈ " + sigma + ") → giữ nguyên")
+    );
+  }
+
+  // Vẽ vùng ROI trực tiếp lên ảnh đầu vào
+  function showRoi(data) {
+    if (data.has_roi && data.roi_image) {
+      preview.onload = null; // không ghi đè dòng thông tin file
+      preview.src = "data:image/jpeg;base64," + data.roi_image;
+      roiNote.innerHTML = "";
+      roiNote.appendChild(el("span", "sw"));
+      roiNote.appendChild(
+        document.createTextNode(
+          "Vùng trời được phân tích (" + data.roi_area_pct + "% ảnh). Phần tối bị bỏ qua."
+        )
+      );
+    } else {
+      roiNote.textContent = "Không tách được vùng trời riêng → phân tích toàn bộ ảnh.";
+    }
+  }
+
+  // Phân loại ảnh
+  predictBtn.addEventListener("click", async () => {
+    if (!currentFile) return;
+    clearError();
+    shapSection.style.display = "none";
+    setLoading(predictBtn, true, "Đang phân loại...");
+
+    try {
+      const data = await postImage("/predict");
+
+      renderResult(data);
+      showRoi(data);
+
+      lastLabel = data.label;
+      shapBtn.style.display = "block";
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      setLoading(predictBtn, false, "Phân loại ảnh");
+    }
+  });
+
+  // Tạo giải thích SHAP
+  shapBtn.addEventListener("click", async () => {
+    if (!currentFile) return;
+    clearError();
+    setLoading(shapBtn, true, "Đang phân tích bằng SHAP...");
+
+    try {
+      const data = await postImage("/shap");
+      shapImg.src = "data:image/png;base64," + data.image;
+      $("shapClass").textContent = lastLabel;
+      shapSection.style.display = "block";
+      shapSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      setLoading(shapBtn, false, "🔍 Tạo giải thích SHAP");
+    }
+  });
+</script>
+</body>
+</html>
