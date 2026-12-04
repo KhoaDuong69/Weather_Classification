@@ -1,6 +1,11 @@
 # 🌦️ Weather Classification – Weather Image Classification
 
-## 1. Introduction
+## 1. Teamwork & My Responsibilities
+
+- **Team size:** 4 members.
+- **My responsibilities:** Task distribution, demo UI design, ROI-based image analysis, and SHAP-based model explainability.
+
+## 2. Introduction
 
 Weather Classification is a project that applies Machine Learning and Deep Learning techniques to classify weather images into five categories:
 
@@ -12,7 +17,7 @@ Weather Classification is a project that applies Machine Learning and Deep Learn
 
 The project uses a dataset of **1,500 images** to build and evaluate classification models, then deploy a weather recognition demo application.
 
-## 2. Dataset
+## 3. Dataset
 
 The dataset is divided into three subsets using a **7:1.5:1.5 ratio**:
 
@@ -23,19 +28,17 @@ The dataset is divided into three subsets using a **7:1.5:1.5 ratio**:
 | Validation | 15% | 225 |
 | **Total** | **100%** | **1,500** |
 
-**Note:** Due to GitHub storage limitations, the Train folder in this repository contains only a subset of the original images (up to 100 images). The complete dataset is stored locally on the developer's computer.
+**Note:** Due to repository storage limitations, the Train folder on GitHub contains only a subset of the original images (up to 100 images). The complete dataset is stored locally.
 
-## 3. Models Used
-
-The project experiments with three classification models:
+## 4. Models Used
 
 - **CNN (Convolutional Neural Network):** Extracts image features and performs classification.
 - **MobileNetV2:** An optimized CNN architecture for image classification.
-- **SVM (Support Vector Machine):** A Machine Learning algorithm used for data classification.
+- **SVM (Support Vector Machine):** A Machine Learning algorithm used for classification.
 
 After evaluating and comparing the results, **SVM is selected for the demo application**.
 
-## 4. Implementation Workflow
+## 5. Implementation Workflow
 
 1. Inspect and evaluate the image dataset.
 2. Preprocess and split the data into Train, Test, and Validation sets.
@@ -43,7 +46,7 @@ After evaluating and comparing the results, **SVM is selected for the demo appli
 4. Compare model performance and select SVM.
 5. Develop a demo application using Python and HTML.
 
-## 5. Technologies Used
+## 6. Technologies Used
 
 - Python
 - TensorFlow / Keras
@@ -51,8 +54,9 @@ After evaluating and comparing the results, **SVM is selected for the demo appli
 - NumPy
 - Matplotlib
 - HTML
+- SHAP
 
-## 6. Project Structure
+## 7. Project Structure
 
 ```text
 Weather_Classification/
@@ -81,9 +85,9 @@ Weather_Classification/
 └── README.md
 ```
 
-## 7. Model Evaluation
+## 8. Model Evaluation
 
-Model performance is evaluated using the following metrics:
+Model performance is evaluated using:
 
 - Accuracy
 - Precision
@@ -91,9 +95,14 @@ Model performance is evaluated using the following metrics:
 - F1-score
 - Confusion Matrix
 
-## 8. Demo Application
+## 9. Demo Application
 
 The demo application combines Python and HTML, allowing users to upload an image and receive a prediction for one of the five weather categories using the SVM model.
+
+## 10. Additional Features
+
+- **Region of Interest (ROI):** Focuses on meaningful image regions for targeted analysis.
+- **SHAP:** Explains model predictions by showing the contribution of input features.
 
 ---
 
